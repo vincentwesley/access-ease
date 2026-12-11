@@ -289,7 +289,7 @@ describe('shipped manifest (unmodified extension)', () => {
     const { panel, page } = await openPanelBeside(A, `${fx.origin}/sample.html`);
     await panel.waitForSelector('#size');
     const hs = await panel.evaluate(() => [...document.querySelectorAll('h1,h2,h3')].map((h) => `${h.tagName}:${h.textContent.trim()}`));
-    assert.deepEqual(hs, ['H1:AccessEase', 'H2:Text size', 'H2:Contrast', 'H2:Font and motion', 'H2:All sites']);
+    assert.deepEqual(hs, ['H1:AccessEase', 'H2:Text size', 'H2:Contrast', 'H2:Font and motion', 'H2:This site', 'H2:All sites']);
     await page.close(); await panel.close();
   });
 
@@ -716,7 +716,10 @@ describe('behaviour fixes (access-granted copy)', () => {
         const g = (s) => getComputedStyle(document.querySelector(s));
         return {
           badgeBg: g('#badge2').backgroundImage, chipBg: g('#chip').backgroundImage, ctaBg: g('#cta').backgroundImage,
-          bad: [g('#bad').outlineStyle, g('#bad').outlineWidth, g('#bad').outlineColor, g('#bad').borderTopWidth],
+          bad: [g('#bad').outlineStyle, g('#bad').outlineWidth, g('#bad').outlineColor],
+          badBorder: [g('#bad').borderTopStyle, g('#bad').borderTopWidth],
+          goodBorder: [g('#good').borderTopStyle, g('#good').borderTopWidth],
+          badBtn: [g('#bad-btn').outlineStyle, g('#bad-btn').borderTopStyle],
           ariaBad: [g('#aria-bad').outlineStyle, g('#aria-bad').outlineColor],
           good: [g('#good').outlineStyle],
           cta: g('#cta').borderTopStyle,
@@ -729,7 +732,10 @@ describe('behaviour fixes (access-granted copy)', () => {
       assert.equal(u5.bad[0], 'dashed', ':invalid field gets a dashed outline');
       assert.ok(parseFloat(u5.bad[1]) >= 1.5, `outline ~2px: ${u5.bad[1]}`);
       assert.equal(u5.bad[2], fg);
-      assert.notEqual(u5.bad[3], '2px', 'invalid field keeps its own border, not the button border');
+      // Compare with the valid field, not a fixed width: Chromium's own input border is
+      // also 2px, so a hard-coded '2px' only differed on a scaled (125%) display.
+      assert.deepEqual(u5.badBorder, u5.goodBorder, 'invalid field keeps its own border, like a valid field');
+      assert.deepEqual(u5.badBtn, ['dashed', 'none'], 'an invalid button-like element gets the dashed outline, not the solid button border');
       assert.equal(u5.ariaBad[0], 'dashed', '[aria-invalid] gets the dashed outline too');
       assert.equal(u5.good[0], 'none', 'valid field has no outline');
       assert.equal(u5.cta, 'solid', 'buttons still get the solid border');
